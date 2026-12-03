@@ -287,6 +287,28 @@
       overflow-y: auto;
     }
 
+    /* ==========================================================================
+       5B. PORTAIL DE CONNEXION INITIAL PLEIN ÉCRAN (AVANT L'INTRO DU TERMINAL)
+       ========================================================================== */
+    #connection-gate-overlay {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 9998;
+      background-color: #050507;
+      transition: opacity 0.45s ease-out;
+    }
+
+    .connect-btn-glow {
+      box-shadow: 0 0 22px rgba(255, 30, 39, 0.28), inset 0 0 12px rgba(255, 30, 39, 0.14);
+      transition: all 0.2s ease;
+    }
+
+    .connect-btn-glow:hover {
+      box-shadow: 0 0 34px rgba(255, 30, 39, 0.55), inset 0 0 18px rgba(255, 30, 39, 0.28);
+    }
+
     .overlay-crt-scanlines {
       position: fixed;
       inset: 0;
@@ -414,6 +436,88 @@
   <div id="static-burst-layer" class="fixed inset-0 pointer-events-none z-[65] overflow-hidden" aria-hidden="true"></div>
 
   <!-- ==========================================================================
+       PORTAIL DE CONNEXION INITIAL PLEIN ÉCRAN (LANCE AUDIO + INTRO AU CLIC)
+       ========================================================================== -->
+  <div
+    id="connection-gate-overlay"
+    class="flex flex-col items-center justify-between px-5 py-8 sm:px-10 sm:py-10 text-center select-none"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Portail de connexion au terminal clandestin"
+  >
+    <div class="overlay-crt-scanlines" aria-hidden="true"></div>
+    <div class="overlay-crt-noise" aria-hidden="true"></div>
+
+    <!-- Bandeau supérieur du portail -->
+    <div class="relative z-10 w-full max-w-4xl flex items-center justify-between gap-3 text-[11px] sm:text-xs font-tech tracking-widest uppercase text-zinc-500 border-b border-zinc-900 pb-3">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-amberSignal animate-pulse"></span>
+        <span>NŒUD TOR // SABARON7X9AMELIA2427.ONION</span>
+      </div>
+      <span class="text-crimson font-bold">ACCÈS RESTREINT</span>
+    </div>
+
+    <!-- Boîte centrale de connexion -->
+    <div class="relative z-10 my-auto w-full max-w-xl border border-zinc-800 bg-panel/95 p-6 sm:p-10 shadow-[0_0_55px_rgba(0,0,0,0.95)] space-y-6">
+      <div class="inline-flex items-center gap-2 px-3 py-1 border border-crimson/50 bg-crimson/10 text-crimson font-tech text-xs tracking-[0.2em] uppercase">
+        <span class="w-2 h-2 rounded-full bg-crimson animate-ping"></span>
+        <span>FRÉQUENCE INCONNUE DÉTECTÉE</span>
+      </div>
+
+      <div class="space-y-2.5">
+        <h1 class="font-tech text-xl sm:text-2xl md:text-3xl font-extrabold tracking-wider text-bone uppercase">
+          RELAIS CLANDESTIN // SABARON
+        </h1>
+        <p class="font-mono text-xs sm:text-sm text-zinc-400 leading-relaxed">
+          Un canal chiffré non répertorié émet depuis les profondeurs du réseau. Identifiant anonyme prêt pour le routage.
+        </p>
+      </div>
+
+      <!-- Journal de statut de connexion -->
+      <div class="border border-zinc-900 bg-void px-4 py-3 text-left font-mono text-[11px] sm:text-xs text-zinc-400 space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <span>&gt; PROTOCOLE :</span>
+          <span class="text-cyanGlitch">ONION_V3 // CHIFFREMENT ACTIF</span>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span>&gt; FLUX AUDIO :</span>
+          <span id="gate-audio-status" class="text-amberSignal">EN ATTENTE DE LIAISON</span>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span>&gt; STATUT :</span>
+          <span id="gate-conn-status" class="text-bone">PRÊT À ÉTABLIR LE PONT</span>
+        </div>
+      </div>
+
+      <!-- Zone d'action : bouton Se connecter puis barre de handshaking (1,2 s) -->
+      <div id="gate-action-area" class="pt-1">
+        <button
+          id="btn-connect-terminal"
+          type="button"
+          class="connect-btn-glow w-full py-4 px-6 bg-crimson/20 hover:bg-crimson/30 active:bg-crimson/40 border-2 border-crimson text-bone hover:text-white font-tech text-sm sm:text-base font-bold tracking-[0.22em] uppercase cursor-pointer"
+        >
+          [ SE CONNECTER AU TERMINAL ]
+        </button>
+      </div>
+
+      <div id="gate-handshake-area" class="hidden space-y-2.5 pt-1">
+        <div class="flex items-center justify-between text-xs font-tech tracking-widest uppercase">
+          <span id="gate-handshake-step" class="text-cyanGlitch">NÉGOCIATION DES CLÉS...</span>
+          <span id="gate-handshake-pct" class="text-crimson font-bold">0 %</span>
+        </div>
+        <div class="w-full h-2 bg-zinc-900 border border-zinc-800 overflow-hidden">
+          <div id="gate-handshake-bar" class="h-full breach-fill-gradient transition-all duration-75" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pied du portail -->
+    <div class="relative z-10 w-full max-w-4xl text-[11px] font-tech tracking-widest text-zinc-600 uppercase">
+      AUCUNE TRACE LOCALE NE SERA CONSERVÉE SUR CE POSTE
+    </div>
+  </div>
+
+  <!-- ==========================================================================
        OVERLAY PLEIN ÉCRAN D'INTERCEPTION DE FRÉQUENCE & REBOOT (100VW X 100VH)
        ========================================================================== -->
   <div
@@ -507,6 +611,15 @@
 
         <div class="flex items-center gap-2">
           <button
+            id="btn-toggle-audio"
+            type="button"
+            aria-pressed="false"
+            class="px-3 py-1.5 bg-void hover:bg-zinc-900 border border-amberSignal/60 hover:border-amberSignal text-[11px] sm:text-xs font-tech tracking-wider text-amberSignal hover:text-white uppercase transition-colors cursor-pointer"
+          >
+            [ AUDIO : ATTENTE ]
+          </button>
+
+          <button
             id="btn-replay-intro"
             type="button"
             class="px-3 py-1.5 bg-void hover:bg-zinc-900 border border-zinc-800 hover:border-zinc-600 text-[11px] sm:text-xs font-tech tracking-wider text-zinc-400 hover:text-bone uppercase transition-colors cursor-pointer"
@@ -516,6 +629,9 @@
         </div>
       </div>
     </header>
+
+    <!-- Flux audio clandestin en boucle (amelia.mp3) -->
+    <audio id="ambient-signal-audio" loop preload="auto"></audio>
 
     <!-- ========================================================================
          1. STAGE HÉRO PLEIN ÉCRAN (MIN-HEIGHT: 100VH) :
@@ -661,16 +777,6 @@
 
       <!-- Pied du stage héro : barre de gravure puis invite cliquable de défilement -->
       <div class="relative z-[2] w-full max-w-4xl pb-4">
-        <div id="hero-engraving-progress" class="space-y-1.5 transition-opacity duration-300">
-          <div class="flex items-center justify-between text-[10px] sm:text-xs font-tech tracking-widest text-zinc-500 uppercase">
-            <span>GRAVURE DU SIGNAL SUR LE RÉSEAU...</span>
-            <span id="intro-boot-percent" class="text-crimson font-bold">0 %</span>
-          </div>
-          <div class="w-full h-1 bg-zinc-900 overflow-hidden">
-            <div id="intro-boot-bar" class="h-full bg-crimson transition-all duration-100" style="width: 0%"></div>
-          </div>
-        </div>
-
         <div id="hero-scroll-unlock" class="hidden text-center pt-1">
           <a
             href="#terminal-unlocked-content"
@@ -1131,9 +1237,165 @@
        ========================================================================== -->
   <script>
     // === CONFIGURATION RAPIDE ===
-    const DATABASE_URL = "https://script.google.com/macros/s/AKfycbyu4mVlX2nZjG7SHlAPXu5es3lzTtUFDIJNkmgKLETZICGDhl3VJDvf8c9JZFwEWJk/exec";
-    const INTRO_BG_GIF = "outlast.gif";
-    const INTRO_PHRASE = "Leurs micros sont coupés, mais nos voix passent partout. Cherchez bien ce symbole, il mène vers la liberté.";
+    const DATABASE_URL = "";
+    const INTRO_BG_GIF = "amelia.gif";
+    const INTRO_AUDIO_MP3 = "amelia.mp3";
+    const INTRO_PHRASE = "Les murs de Sabaron ont des oreilles, mais les ombres ont des dents.";
+
+    /* --------------------------------------------------------------------------
+       0. PORTAIL DE CONNEXION INITIAL & FLUX AUDIO CLANDESTIN (AMELIA.MP3)
+       -------------------------------------------------------------------------- */
+    const connectionGateOverlay = document.getElementById('connection-gate-overlay');
+    const btnConnectTerminal = document.getElementById('btn-connect-terminal');
+    const gateActionArea = document.getElementById('gate-action-area');
+    const gateHandshakeArea = document.getElementById('gate-handshake-area');
+    const gateHandshakeStep = document.getElementById('gate-handshake-step');
+    const gateHandshakePct = document.getElementById('gate-handshake-pct');
+    const gateHandshakeBar = document.getElementById('gate-handshake-bar');
+    const gateAudioStatus = document.getElementById('gate-audio-status');
+    const gateConnStatus = document.getElementById('gate-conn-status');
+
+    const ambientAudioEl = document.getElementById('ambient-signal-audio');
+    const btnToggleAudio = document.getElementById('btn-toggle-audio');
+
+    let audioInitialized = false;
+    let audioMutedByUser = false;
+    let hasConnectedToTerminal = false;
+
+    if (ambientAudioEl && typeof INTRO_AUDIO_MP3 === 'string' && INTRO_AUDIO_MP3.trim().length > 0) {
+      ambientAudioEl.src = INTRO_AUDIO_MP3.trim();
+      ambientAudioEl.volume = 0.45;
+    }
+
+    function updateAudioButtonUI(state) {
+      if (!btnToggleAudio) return;
+      if (state === 'on') {
+        btnToggleAudio.textContent = '[ AUDIO : ON ]';
+        btnToggleAudio.setAttribute('aria-pressed', 'true');
+        btnToggleAudio.className =
+          'px-3 py-1.5 bg-acidGreen/10 hover:bg-acidGreen/20 border border-acidGreen/60 text-[11px] sm:text-xs font-tech tracking-wider text-acidGreen hover:text-white uppercase transition-colors cursor-pointer';
+      } else if (state === 'off') {
+        btnToggleAudio.textContent = '[ AUDIO : OFF ]';
+        btnToggleAudio.setAttribute('aria-pressed', 'false');
+        btnToggleAudio.className =
+          'px-3 py-1.5 bg-void hover:bg-zinc-900 border border-crimson/60 text-[11px] sm:text-xs font-tech tracking-wider text-crimson hover:text-white uppercase transition-colors cursor-pointer';
+      } else {
+        btnToggleAudio.textContent = '[ AUDIO : ATTENTE ]';
+        btnToggleAudio.setAttribute('aria-pressed', 'false');
+        btnToggleAudio.className =
+          'px-3 py-1.5 bg-void hover:bg-zinc-900 border border-amberSignal/60 hover:border-amberSignal text-[11px] sm:text-xs font-tech tracking-wider text-amberSignal hover:text-white uppercase transition-colors cursor-pointer';
+      }
+    }
+
+    function startAmbientAudio(fromExplicitButton = false) {
+      if (!ambientAudioEl || !ambientAudioEl.src) return;
+      if (audioMutedByUser && !fromExplicitButton) return;
+
+      const playPromise = ambientAudioEl.play();
+      if (playPromise !== undefined) {
+        playPromise
+          .then(() => {
+            audioInitialized = true;
+            audioMutedByUser = false;
+            updateAudioButtonUI('on');
+          })
+          .catch(() => {
+            // En attente d'interaction utilisateur
+          });
+      } else {
+        audioInitialized = true;
+        audioMutedByUser = false;
+        updateAudioButtonUI('on');
+      }
+    }
+
+    if (btnToggleAudio) {
+      btnToggleAudio.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!ambientAudioEl) return;
+
+        if (!ambientAudioEl.paused && audioInitialized) {
+          ambientAudioEl.pause();
+          audioMutedByUser = true;
+          updateAudioButtonUI('off');
+        } else {
+          audioMutedByUser = false;
+          startAmbientAudio(true);
+        }
+      });
+    }
+
+    function initiateTerminalConnection() {
+      if (hasConnectedToTerminal) return;
+      hasConnectedToTerminal = true;
+
+      // 1. Lancement immédiat de amelia.mp3 en boucle dès le clic sur Se connecter
+      startAmbientAudio(true);
+
+      if (gateAudioStatus) {
+        gateAudioStatus.textContent = 'LIAISON AUDIO ACTIVE';
+        gateAudioStatus.className = 'text-acidGreen font-bold';
+      }
+      if (gateConnStatus) {
+        gateConnStatus.textContent = 'TUNNEL CHIFFRÉ OUVERT';
+        gateConnStatus.className = 'text-cyanGlitch font-bold';
+      }
+
+      if (gateActionArea) gateActionArea.classList.add('hidden');
+      if (gateHandshakeArea) gateHandshakeArea.classList.remove('hidden');
+
+      const handshakeDurationMs = 1200;
+      const startTs = performance.now();
+
+      const steps = [
+        { pct: 0, text: 'NÉGOCIATION DES CLÉS TOR...' },
+        { pct: 35, text: 'CONTOURNEMENT PARE-FEU SABARON...' },
+        { pct: 72, text: 'SYNCHRONISATION DU CANAL PIRATÉ...' },
+        { pct: 95, text: 'ACCÈS AUTORISÉ // OUVERTURE...' },
+      ];
+
+      const hsInterval = setInterval(() => {
+        const elapsed = performance.now() - startTs;
+        const pct = Math.min(100, Math.round((elapsed / handshakeDurationMs) * 100));
+
+        if (gateHandshakePct) gateHandshakePct.textContent = `${pct} %`;
+        if (gateHandshakeBar) gateHandshakeBar.style.width = `${pct}%`;
+
+        if (gateHandshakeStep) {
+          for (let i = steps.length - 1; i >= 0; i--) {
+            if (pct >= steps[i].pct) {
+              gateHandshakeStep.textContent = steps[i].text;
+              break;
+            }
+          }
+        }
+
+        if (elapsed >= handshakeDurationMs) {
+          clearInterval(hsInterval);
+          spawnHorizontalTear();
+          spawnHorizontalTear();
+
+          if (connectionGateOverlay) {
+            connectionGateOverlay.style.opacity = '0';
+            connectionGateOverlay.style.pointerEvents = 'none';
+            setTimeout(() => {
+              connectionGateOverlay.classList.add('hidden');
+              connectionGateOverlay.classList.remove('flex');
+              document.body.style.overflow = '';
+            }, 420);
+          } else {
+            document.body.style.overflow = '';
+          }
+
+          forceScrollTop();
+          runIntroSequence();
+        }
+      }, 35);
+    }
+
+    if (btnConnectTerminal) {
+      btnConnectTerminal.addEventListener('click', initiateTerminalConnection);
+    }
 
     /* Garantie de positionnement tout en haut de la page */
     function forceScrollTop() {
@@ -2246,9 +2508,9 @@
       loadTerminalData(false);
     }, POLLING_INTERVAL_MS);
 
-    /* Démarrage initial */
+    /* Démarrage initial : verrouillage sur le portail de connexion */
     forceScrollTop();
-    runIntroSequence();
+    document.body.style.overflow = 'hidden';
     startAmbientTextGlitchLoop();
     loadTerminalData(false);
   </script>
